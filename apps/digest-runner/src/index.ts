@@ -358,15 +358,20 @@ async function reconcilePublication(
   if (!pullNumber) return record;
   const [owner, repo] = splitRepository(record.repository);
   const pull = await client.getPullRequest(owner, repo, pullNumber);
+  if (pull.state === "closed" && !pull.merged) {
+    const declined = updateRecord(record, { state: "declined", error: "Pull request was closed without merging." });
+    await store.savePublication(declined);
+    return declined;
+  }
   if (record.head_sha && pull.headSha !== record.head_sha) {
     const failed = updateRecord(record, { state: "failed", error: "Pull request head changed after deterministic validation." });
     await store.savePublication(failed);
     return failed;
   }
-  if (pull.state === "closed" && !pull.merged) {
-    const superseded = updateRecord(record, { state: "declined", error: "Pull request was closed without merging." });
-    await store.savePublication(superseded);
-    return superseded;
+  if (!pull.merged && record.state === "failed") {
+    const recovered = updateRecord(record, { state: pull.autoMergeEnabled ? "auto_merge_enabled" : "awaiting_review", error: null });
+    await store.savePublication(recovered);
+    return recovered;
   }
   if (!pull.merged) return record;
   const plan = await store.loadPlan(record.publication_key);

@@ -46,7 +46,10 @@ refer to one consistent point in time.
 
 ## Mutation gate
 
-There is no operational procedure for enabling source writes in this release.
-Changing the environment flag is insufficient and intentionally rejected by the
-doctor. A separately reviewed release must implement and validate the missing
-controls first.
+Maintenance repairs remain disabled. The doctor rejects a global mutation
+override. Research uses the separate [daily digest rollout](../daily-digests.md)
+and only publishes inside the configured research directory.
+
+The 09:00 Chicago Actions watchdog checks the dashboard, queue and latest
+workflow results. It shares GitHub's scheduling dependency. An independent
+monitor should verify those same signals and report when Actions is unavailable.

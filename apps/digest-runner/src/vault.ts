@@ -50,6 +50,36 @@ export class StateVault {
     writeFileSync(this.db, Buffer.concat(chunks), { flag: "wx", mode: 0o600 });
   }
 
+  // Run only immediately after restoring a remotely committed snapshot. The
+  // referenced Git revision retains the complete plan and original responses.
+  archiveCompleted(cutoff: string) {
+    if (!this.hashes.length) return;
+    const revision = this.git("rev-parse", "HEAD");
+    const db = new Database(this.db, { fileMustExist: true });
+    try {
+      const eligible = db.prepare(`SELECT p.publication_key, p.payload_json FROM digest_plans p
+        JOIN digest_publications d ON d.publication_key=p.publication_key
+        WHERE d.logical_date < ? AND d.state IN ('merged','declined','no_change','superseded')`)
+        .all<{publication_key:string;payload_json:string}>(cutoff);
+      if (!eligible.length) return;
+      db.exec("BEGIN IMMEDIATE");
+      db.exec("CREATE TEMP TABLE archived_sources (hash TEXT PRIMARY KEY)");
+      for (const row of eligible) {
+        db.prepare("INSERT OR IGNORE INTO archived_sources SELECT value FROM json_each(?, '$.source_snapshot_sha256')").run(row.payload_json);
+        const ids = JSON.parse(row.payload_json).decisions
+          .filter((d: {accepted:boolean}) => d.accepted)
+          .map((d: {item:{stable_id:string;metadata_sha256:string}}) => [d.item.stable_id,d.item.metadata_sha256]);
+        db.prepare("INSERT INTO digest_archive VALUES (?, ?, ?)").run(row.publication_key,revision,JSON.stringify(ids));
+        db.prepare("DELETE FROM digest_plans WHERE publication_key=?").run(row.publication_key);
+      }
+      db.exec(`DELETE FROM digest_source_snapshots WHERE response_sha256 IN (SELECT hash FROM archived_sources)
+        AND response_sha256 NOT IN (
+          SELECT value FROM digest_plans p, json_each(p.payload_json, '$.source_snapshot_sha256')
+        )`);
+      db.exec("COMMIT");
+    } finally { db.close(); }
+  }
+
   async checkpoint() {
     const database = new Database(this.db, { fileMustExist: true });
     let snapshot: Buffer;

@@ -32,7 +32,8 @@ export function dashboard(body: string, rows: PublicationRecord[], names: string
     const failed = history.find(r => r.state === "failed");
     const link = (r?: PublicationRecord) => r?.pull_request_url ? "[#" + r.pull_request_number + "](" + r.pull_request_url + ")" : "—";
     const status = failed ? "Failed " + failed.logical_date :
-      latest ? latest.item_count + " items" + (latest.optional_failures?.length ? " (partial)" : "") + " · " + latest.state : "Waiting";
+      latest ? latest.item_count + (latest.item_count === 1 ? " item" : " items") +
+        (latest.optional_failures?.length ? " (partial)" : "") + " · " + latest.state : "Waiting";
     lines.push([name, last?.collected_at?.slice(0,16) ?? "—", status, link(open),
       queue.length ? queue.length + " · " + queue.slice(0,5).map(r => r.logical_date).join(", ") : "—", link(merged)].join(" | "));
   }
@@ -139,6 +140,7 @@ async function main() {
   const store = createDigestStore(db);
   await store.initialize();
   try {
+    if (operation === "daily") vault.archiveCompleted(new Date(Date.now()-7*86400000).toISOString().slice(0,10));
     const before = await store.listPublications(2147483647);
     const pilot = before.find(r => r.repository === "hrwatts/gem-lasso" && r.state === "merged");
     const pilotPassed = mode === "active" && pilot?.pull_request_number &&

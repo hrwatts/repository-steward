@@ -72,6 +72,7 @@ export interface DigestPullRequestResult {
 }
 
 export interface DigestPullRequestStatus {
+  autoMergeEnabled?: boolean;
   mergeSha?: string;
   number: number;
   url: string;
@@ -372,6 +373,7 @@ export class OctokitGithubClient implements DigestGithubClient {
       url: pull.data.html_url,
       state: pull.data.state as "open" | "closed",
       merged: pull.data.merged,
+      autoMergeEnabled: Boolean(pull.data.auto_merge),
       ...(pull.data.merge_commit_sha ? { mergeSha: pull.data.merge_commit_sha } : {}),
       headSha: pull.data.head.sha,
     };

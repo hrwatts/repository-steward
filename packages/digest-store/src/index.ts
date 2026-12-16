@@ -30,6 +30,11 @@ export interface DigestStore {
 }
 
 const SQLITE_SCHEMA = `
+CREATE TABLE IF NOT EXISTS digest_archive (
+  publication_key TEXT PRIMARY KEY,
+  checkpoint TEXT NOT NULL,
+  accepted_json TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS digest_source_snapshots (
   response_sha256 TEXT PRIMARY KEY,
   source_id TEXT NOT NULL,
@@ -169,17 +174,24 @@ export class SqliteDigestStore implements DigestStore {
   }
 
   public async loadPublishedItemIds(repository: string): Promise<Set<string>> {
-    const rows = this.database.prepare(`SELECT p.payload_json FROM digest_plans p
-      INNER JOIN digest_publications d ON d.publication_key=p.publication_key
-      WHERE d.repository=? AND d.state='merged'`).all(repository) as Array<{ payload_json: string }>;
-    return itemIdsFromPlans(rows.map((row) => row.payload_json));
+    return new Set((await this.loadPublishedItems(repository)).keys());
   }
 
   public async loadPublishedItems(repository: string): Promise<Map<string, string>> {
-    const rows = this.database.prepare(`SELECT p.payload_json FROM digest_plans p
-      INNER JOIN digest_publications d ON d.publication_key=p.publication_key
-      WHERE d.repository=? AND d.state='merged'`).all(repository) as Array<{ payload_json: string }>;
-    return itemMetadataFromPlans(rows.map((row) => row.payload_json));
+    const rows = this.database.prepare(`SELECT p.payload_json, a.accepted_json FROM digest_publications d
+      LEFT JOIN digest_plans p ON d.publication_key=p.publication_key
+      LEFT JOIN digest_archive a ON d.publication_key=a.publication_key
+      WHERE d.repository=? AND d.state='merged' ORDER BY d.logical_date`).all(repository) as
+      Array<{ payload_json: string | null; accepted_json: string | null }>;
+    const history = new Map<string, string>();
+    for (const row of rows) {
+      if (row.accepted_json) {
+        for (const [id, digest] of JSON.parse(row.accepted_json)) history.set(id, digest);
+      } else if (row.payload_json) {
+        for (const [id, digest] of itemMetadataFromPlans([row.payload_json])) history.set(id, digest);
+      } else throw new Error("Missing merged digest evidence.");
+    }
+    return history;
   }
 
   public async recordWebhookDelivery(deliveryId: string, eventName: string, payload: unknown): Promise<boolean> {
@@ -278,7 +290,7 @@ export class PostgresDigestStore implements DigestStore {
 
 export function createDigestStore(databaseUrl?: string): DigestStore {
   if (databaseUrl?.startsWith("postgres")) return new PostgresDigestStore(databaseUrl);
-  return new SqliteDigestStore(databaseUrl?.replace(/^sqlite:/, "") || ".data/repository-steward.db");
+  return new SqliteDigestStore(databaseUrl?.replace(/^sqlite:(?:\/\/)?/, "") || ".data/repository-steward.db");
 }
 
 function itemIdsFromPlans(payloads: string[]): Set<string> {

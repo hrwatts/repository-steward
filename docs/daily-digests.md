@@ -13,6 +13,12 @@ removing secrets. Losing it makes previous checkpoints unreadable. The private
 repository starts with an INITIALIZE marker, consumed on the first checkpoint.
 Restore requires an authenticated index and every referenced encrypted block.
 Never reinitialize an existing ledger. Keep full Git history for recovery.
+After seven days, completed publications keep their accepted identifiers and
+metadata hashes in the working ledger. The `digest_archive.checkpoint` column
+points to the private Git commit holding the full plan and responses. For an
+audit, check out that commit separately and call `StateVault.restore()` with
+an unused database path and the original key. Keep restored copies read-only.
+Live publications retain all source evidence, including shared responses.
 
 Leave `STEWARD_STAGE` unset for collection only. After a complete observation,
 set it to `active` and dispatch reconciliation. Only gem-lasso can publish until
