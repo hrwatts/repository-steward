@@ -1,12 +1,22 @@
 import pino from "pino";
 import type { Probot } from "probot";
 
+import { createDigestStore } from "../../../packages/digest-store/src/index.js";
+
 const logger = pino({ name: "repository-steward-probot" });
 
 const stewardLabel = "repository-steward";
 
 export default function registerRepositoryStewardApp(app: Probot): void {
+  const digestStore = createDigestStore(process.env.DATABASE_URL?.trim() || undefined);
+  const storeReady = digestStore.initialize();
   app.onAny(async (context) => {
+    await storeReady;
+    const inserted = await digestStore.recordWebhookDelivery(context.id, context.name, context.payload);
+    if (!inserted) {
+      logger.info({ deliveryId: context.id, event: context.name }, "duplicate webhook delivery ignored by durable inbox");
+      return;
+    }
     const action = "action" in context.payload ? context.payload.action : undefined;
     logger.info(
       {
@@ -15,6 +25,7 @@ export default function registerRepositoryStewardApp(app: Probot): void {
       },
       "received webhook event",
     );
+    await digestStore.markWebhookProcessed(context.id);
   });
 
   app.on(["installation.created", "installation.deleted", "installation.suspend", "installation.unsuspend"], async (context) => {

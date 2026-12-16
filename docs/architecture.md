@@ -11,6 +11,8 @@ another.
 - `apps/scheduler-runner`: one complete inspection and evidence bundle.
 - `apps/dashboard-sync-runner`: idempotent projection of durable ledger state to
   the managed block in a GitHub issue.
+- `apps/digest-runner`: deterministic source collection, selection, evidence,
+  and independently gated digest publication.
 - `apps/probot-server`: authenticated webhook receiver and health endpoint.
 - `apps/cli`: operator `doctor`, one-shot scan, and dashboard sync commands.
 
@@ -45,7 +47,16 @@ aware retries; list operations paginate.
 
 ## Deliberately absent
 
-- source-repository branch or PR creation;
+- maintenance-repair branch or PR creation;
 - automatic dispatch of repository-local code with a write token;
 - user-attributed approvals;
 - autonomous changes to protected scientific, security, release, or baseline paths.
+
+## Daily digest flow
+
+Digest-enabled inventory entries collect only explicit RSS/Atom, Crossref,
+PubMed, arXiv, and GitHub release sources. Raw responses are hashed and stored,
+normalized records are scored with fixed integer rules, and accepted records are
+rendered beneath one configured directory. Observe mode stops after validation;
+draft mode opens a draft PR; active mode requires verified branch protection,
+one human approval, a required SHA-bound validation check, and GitHub auto-merge.

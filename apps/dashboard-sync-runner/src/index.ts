@@ -1,6 +1,7 @@
 import { createAuditStore } from "../../../packages/audit-store/src/index.js";
+import { createDigestStore } from "../../../packages/digest-store/src/index.js";
 import { OctokitGithubClient } from "../../../packages/github-client/src/index.js";
-import { syncDashboardIssue } from "../../../packages/notification-service/src/index.js";
+import { refreshDashboardPublications, syncDashboardIssue } from "../../../packages/notification-service/src/index.js";
 
 type Environment = {
   databaseUrl: string | undefined;
@@ -17,7 +18,9 @@ type Environment = {
 export async function runDashboardSync(): Promise<void> {
   const env = readEnvironment();
   const store = createAuditStore(env.databaseUrl);
+  const digestStore = createDigestStore(env.databaseUrl);
   await store.initialize();
+  await digestStore.initialize();
   try {
   const client = new OctokitGithubClient({
     ...(env.githubToken ? { token: env.githubToken } : {}),
@@ -35,9 +38,37 @@ export async function runDashboardSync(): Promise<void> {
       issueNumber: env.dashboardIssueNumber,
     },
     env.syncRunId,
+    await digestStore.listPublications(100),
   );
   } finally {
     await store.close?.();
+    await digestStore.close();
+  }
+}
+
+export async function runDashboardPublicationRefresh(): Promise<void> {
+  const env = readEnvironment();
+  const store = createAuditStore(env.databaseUrl);
+  const digestStore = createDigestStore(env.databaseUrl);
+  await store.initialize();
+  await digestStore.initialize();
+  try {
+    const client = new OctokitGithubClient({
+      ...(env.githubToken ? { token: env.githubToken } : {}),
+      ...(env.githubAppId ? { appId: env.githubAppId } : {}),
+      ...(env.githubPrivateKey ? { privateKey: env.githubPrivateKey } : {}),
+      ...(env.githubInstallationId ? { installationId: env.githubInstallationId } : {}),
+      allowAnonymousReadFallback: false,
+    });
+    await refreshDashboardPublications(
+      client,
+      store,
+      { repository: env.dashboardIssueRepo, issueNumber: env.dashboardIssueNumber },
+      await digestStore.listPublications(100),
+    );
+  } finally {
+    await store.close?.();
+    await digestStore.close();
   }
 }
 

@@ -4,6 +4,7 @@
 .env.*
 !.env.example
 artifacts/runs
+artifacts/digests
 coverage
 dist
 node_modules

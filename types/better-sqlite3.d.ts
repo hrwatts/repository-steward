@@ -14,6 +14,7 @@ declare module "better-sqlite3" {
   }
 
   interface Database {
+    serialize(): Buffer;
     exec(sql: string): this;
     pragma(sql: string): unknown;
     prepare(sql: string): Statement;
@@ -21,7 +22,7 @@ declare module "better-sqlite3" {
   }
 
   interface DatabaseConstructor {
-    new (filename: string): Database;
+    new (filename: string, options?: { fileMustExist?: boolean }): Database;
   }
 
   const Database: DatabaseConstructor;

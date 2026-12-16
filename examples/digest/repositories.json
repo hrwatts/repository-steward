@@ -1,0 +1,44 @@
+[
+  {
+    "name": "hrwatts/gem-lasso",
+    "archetype": "python-library",
+    "default_branch": "main",
+    "language_profiles": ["python"],
+    "paths_of_interest": ["README.md", "pyproject.toml", ".github/repository-steward.json"],
+    "daily_digest": {
+      "enabled": true,
+      "reviewer": "hrwatts",
+      "subject": {
+        "include_phrases": ["sparse regression", "lasso"],
+        "required_keywords": ["regression"],
+        "exclude_keywords": ["cryptocurrency"],
+        "preferred_venues": []
+      },
+      "sources": [
+        {
+          "id": "crossref-lasso",
+          "type": "crossref",
+          "query": "lasso sparse regression",
+          "work_types": ["journal-article"],
+          "required": true
+        },
+        {
+          "id": "arxiv-lasso",
+          "type": "arxiv",
+          "query": "all:\"sparse regression\"",
+          "required": false
+        }
+      ],
+      "selection": {
+        "maximum_age_days": 7,
+        "maximum_items": 10,
+        "minimum_score": 8
+      },
+      "publication": {
+        "target_directory": "research-updates",
+        "merge_method": "squash",
+        "auto_merge_after_approval": true
+      }
+    }
+  }
+]

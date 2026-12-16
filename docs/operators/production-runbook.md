@@ -8,6 +8,7 @@
 4. Start the daemon and confirm `/healthz` reports `status: ok`.
 5. Verify the first run's coverage before trusting its findings.
 6. Configure dashboard writes only after scan-only operation succeeds.
+7. Keep `REPOSITORY_STEWARD_DIGEST_MODE=observe` until digest evidence has been reviewed.
 
 ## Routine checks
 
@@ -17,6 +18,8 @@
 - pending dashboard syncs converge;
 - artifact manifests verify before evidence is archived;
 - PostgreSQL backups complete and restore tests remain current.
+- `nextDigestAt` advances daily, source snapshots have artifact manifests, and
+  digest PR state converges with GitHub.
 
 ## Failure handling
 
@@ -30,6 +33,10 @@
   controlled manual block, and retry the same run.
 - Database outage: stop scanning and restore PostgreSQL before resuming. Do not
   bootstrap an empty production ledger.
+- Required digest source failure: leave the run failed with no PR, repair the
+  source or configuration, and retry the same logical date.
+- Digest head mismatch: do not reapprove or force-merge; close the changed PR,
+  investigate the writer, and regenerate from a fresh default-branch SHA.
 
 ## Backup and recovery
 

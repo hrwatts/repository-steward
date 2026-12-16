@@ -1,6 +1,6 @@
 {
   "name": "repository-steward",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "GitHub App centered repository maintenance pilot with central inspections, audit state, and bounded maintenance workflows.",
   "type": "module",
@@ -14,6 +14,7 @@
     "check": "npm run typecheck && npm run test",
     "inspect:pilot": "tsx apps/scheduler-runner/src/index.ts",
     "sync:dashboard": "tsx apps/dashboard-sync-runner/src/index.ts",
+    "digest:observe": "tsx apps/digest-runner/src/index.ts",
     "start:probot": "tsx apps/probot-server/src/server.ts",
     "start:daemon": "tsx apps/daemon-runner/src/index.ts",
     "steward": "tsx apps/cli/src/index.ts",

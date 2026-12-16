@@ -19,6 +19,7 @@ import {
   type LifecycleState,
   type ManualClassification,
   type ManualFindingFields,
+  type PublicationRecord,
   type RecommendedDisposition,
   type SyncMetadata,
 } from "../../shared-types/src/index.js";
@@ -308,13 +309,17 @@ export function buildDashboardProjection(
   };
 }
 
-export function renderDashboardManagedBlock(projection: DashboardProjection): string {
+export function renderDashboardManagedBlock(projection: DashboardProjection, publications: PublicationRecord[] = []): string {
   const lines: string[] = [
     "# Repository Steward Dashboard",
     "",
-    "## Open Findings",
-    "",
   ];
+
+  if (publications.length) {
+    lines.push("## Daily Research Updates", "");
+    appendPublicationSections(lines, publications);
+  }
+  lines.push("## Open Findings", "");
 
   appendLedgerSection(lines, projection.open, "No open findings.");
   lines.push("## Operator-Suppressed Findings");
@@ -354,6 +359,7 @@ export async function syncDashboardIssue(
   store: AuditStore,
   config: DashboardIssueConfig,
   runId?: string,
+  publications: PublicationRecord[] = [],
 ): Promise<void> {
   const [owner, repo] = config.repository.split("/");
   if (!owner || !repo) {
@@ -387,7 +393,7 @@ export async function syncDashboardIssue(
   });
   const history = await store.listInspectionHistory(defaultDashboardLimits.run_history_limit);
   const projection = buildDashboardProjection(nextLedgers, history);
-  const managedBlock = renderDashboardManagedBlock(projection);
+  const managedBlock = renderDashboardManagedBlock(projection, publications);
   const desiredBody = replaceManagedBlock(issue.body, managedBlock);
   const currentDigest = digestManagedBlock(extractManagedBlock(issue.body));
   const desiredDigest = digestManagedBlock(managedBlock);
@@ -442,6 +448,60 @@ export async function syncDashboardIssue(
     ...metadata,
     sync_state: "synced",
   });
+}
+
+export async function refreshDashboardPublications(
+  client: RepositoryStewardGithubClient,
+  store: AuditStore,
+  config: DashboardIssueConfig,
+  publications: PublicationRecord[],
+): Promise<void> {
+  const [owner, repo] = config.repository.split("/");
+  if (!owner || !repo) throw new Error(`Invalid dashboard repository: ${config.repository}`);
+  const issueTarget = { owner, repo, issueNumber: config.issueNumber };
+  const issue = await client.getIssue(issueTarget);
+  const projection = buildDashboardProjection(
+    await store.loadLedgers(),
+    await store.listInspectionHistory(defaultDashboardLimits.run_history_limit),
+  );
+  const managedBlock = renderDashboardManagedBlock(projection, publications);
+  const desiredBody = replaceManagedBlock(issue.body, managedBlock);
+  const currentDigest = digestManagedBlock(extractManagedBlock(issue.body));
+  const desiredDigest = digestManagedBlock(managedBlock);
+  if (currentDigest === desiredDigest) return;
+  await client.updateIssueBody(issueTarget, desiredBody);
+  const confirmed = await client.getIssue(issueTarget);
+  if (digestManagedBlock(extractManagedBlock(confirmed.body)) !== desiredDigest) {
+    throw new Error("Dashboard publication refresh did not converge on the desired managed block digest.");
+  }
+}
+
+function appendPublicationSections(lines: string[], publications: PublicationRecord[]): void {
+  const latestDate = publications.map((record) => record.logical_date).sort().at(-1);
+  const groups: Array<{ title: string; states: PublicationRecord["state"][]; empty: string; latestOnly?: boolean }> = [
+    { title: "Queue", states: ["queued"], empty: "No queued searches." },
+    { title: "Declined", states: ["declined"], empty: "None.", latestOnly: true },
+    { title: "Ready for review", states: ["awaiting_review", "auto_merge_enabled"], empty: "No digest PRs are ready for review." },
+    { title: "Draft publications", states: ["published"], empty: "No draft digest PRs are open." },
+    { title: "Observed proposals", states: ["validated"], empty: "No observe-mode digest proposals are available.", latestOnly: true },
+    { title: "Merged", states: ["merged"], empty: "No digest PRs merged on the latest digest date.", latestOnly: true },
+    { title: "No qualifying changes", states: ["no_change"], empty: "No repositories reported a no-change result on the latest digest date.", latestOnly: true },
+    { title: "Blocked or failed", states: ["failed"], empty: "No digest runs are blocked or failed on the latest digest date.", latestOnly: true },
+  ];
+  for (const group of groups) {
+    lines.push(`### ${group.title}`, "");
+    const records = publications.filter((record) => group.states.includes(record.state) && (!group.latestOnly || record.logical_date === latestDate));
+    if (records.length === 0) {
+      lines.push(group.empty, "");
+      continue;
+    }
+    for (const record of records) {
+      const link = record.pull_request_url ? `[PR #${record.pull_request_number}](${record.pull_request_url})` : "no PR";
+      const detail = record.error ? ` | ${record.error.replace(/\s+/g, " ").slice(0, 300)}` : "";
+      lines.push(`- **${record.repository}** — ${record.logical_date} | ${record.item_count} items | ${link}${detail}`);
+    }
+    lines.push("");
+  }
 }
 
 function appendLedgerSection(lines: string[], ledgers: FindingLedger[], emptyMessage: string): void {

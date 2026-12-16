@@ -1,0 +1,25 @@
+name: Repository Steward Reconcile Research
+on:
+  schedule:
+    - cron: "13,43 * * * *"
+      timezone: America/Chicago
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: repository-steward-dashboard
+  queue: max
+
+jobs:
+  digest:
+    if: github.ref == 'refs/heads/main' && github.repository == 'hrwatts/repository-steward'
+    uses: ./.github/workflows/research-job.yml
+    with:
+      operation: reconcile
+    secrets:
+      app_key: ${{ secrets.STEWARD_APP_PRIVATE_KEY }}
+      state_ssh: ${{ secrets.STEWARD_STATE_SSH }}
+      state_key: ${{ secrets.STEWARD_STATE_KEY }}

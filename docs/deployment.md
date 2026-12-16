@@ -23,8 +23,11 @@ docker compose --profile webhook up --build
 
 Use the narrowest installation scope possible. Inspection needs repository
 metadata, contents read, and pull requests read. Dashboard synchronization needs
-issues write only on the steward repository. Do not grant contents write while
-the mutation gate is closed.
+issues write on the steward repository. Digest observe mode does not require
+source writes. Draft or active digest publication additionally requires
+administration read, checks write, contents write, pull requests write, and
+issues write. These permissions authorize only the digest pipeline; the
+maintenance-repair gate remains closed.
 
 The webhook receiver needs a high-entropy secret and HTTPS termination. Subscribe
 only to the installation, pull request, pull request review, check suite, workflow
@@ -42,6 +45,8 @@ replace its example URLs before submission.
 - monitoring of `/healthz`, failed cycles, detector failures, and pending syncs;
 - immutable container digests and reviewed dependency updates;
 - durable artifact storage when evidence must outlive CI retention.
+- branch rules on every active digest repository requiring one human approval,
+  stale-approval dismissal, and the `repository-steward/digest-validation` check.
 
 The container image is a multi-stage, non-root build using `npm ci`. Base images
 and GitHub Actions are pinned by digest or commit SHA.

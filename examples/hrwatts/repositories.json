@@ -1,6 +1,7 @@
 [
   {
     "name": "hrwatts/gem-lasso",
+    "installation_id": 185518260,
     "archetype": "python-library",
     "default_branch": "main",
     "language_profiles": [
@@ -19,10 +20,60 @@
         "benchmarks/**",
         "docs/provenance.md"
       ]
+    },
+    "daily_digest": {
+      "enabled": true,
+      "reviewer": "hrwatts",
+      "subject": {
+        "include_phrases": [
+          "graphical lasso",
+          "sparse precision matrix",
+          "Gaussian mixture model"
+        ],
+        "required_keywords": [
+          "graphical",
+          "precision",
+          "mixture"
+        ],
+        "exclude_keywords": [
+          "cryptocurrency"
+        ],
+        "preferred_venues": []
+      },
+      "sources": [
+        {
+          "id": "crossref-gem-lasso",
+          "type": "crossref",
+          "query": "graphical lasso Gaussian mixture sparse precision matrix",
+          "work_types": [
+            "journal-article"
+          ],
+          "required": true
+        },
+        {
+          "id": "arxiv-gem-lasso",
+          "type": "arxiv",
+          "query": "all:\"graphical lasso\" OR all:\"sparse precision matrix\"",
+          "required": false
+        }
+      ],
+      "selection": {
+        "maximum_age_days": 7,
+        "maximum_items": 10,
+        "minimum_score": 8
+      },
+      "publication": {
+        "target_directory": "research-updates",
+        "merge_method": "squash",
+        "auto_merge_after_approval": true,
+        "publish_no_change": true,
+        "manifest_format": "compact-v2"
+      }
     }
   },
   {
     "name": "hrwatts/median-ci-power-ttest",
+    "installation_id": 185518260,
     "archetype": "research-companion",
     "default_branch": "main",
     "language_profiles": [
@@ -43,10 +94,65 @@
         "results/**",
         "figures/**"
       ]
+    },
+    "daily_digest": {
+      "enabled": true,
+      "reviewer": "hrwatts",
+      "subject": {
+        "include_phrases": [
+          "confidence interval for power",
+          "statistical power",
+          "Student t-test",
+          "t-test power"
+        ],
+        "required_keywords": [
+          "confidence interval",
+          "power",
+          "t-test"
+        ],
+        "exclude_keywords": [],
+        "preferred_venues": []
+      },
+      "sources": [
+        {
+          "id": "crossref-ttest-power",
+          "type": "crossref",
+          "query": "confidence interval statistical power Student t-test",
+          "work_types": [
+            "journal-article"
+          ],
+          "required": true
+        },
+        {
+          "id": "pubmed-ttest-power",
+          "type": "pubmed",
+          "query": "(confidence interval[Title/Abstract]) AND (statistical power[Title/Abstract]) AND (t-test[Title/Abstract])",
+          "required": false
+        },
+        {
+          "id": "arxiv-ttest-power",
+          "type": "arxiv",
+          "query": "all:\"statistical power\" AND all:\"t-test\"",
+          "required": false
+        }
+      ],
+      "selection": {
+        "maximum_age_days": 7,
+        "maximum_items": 10,
+        "minimum_score": 8
+      },
+      "publication": {
+        "target_directory": "research-updates",
+        "merge_method": "squash",
+        "auto_merge_after_approval": true,
+        "publish_no_change": true,
+        "manifest_format": "compact-v2"
+      }
     }
   },
   {
     "name": "hrwatts/ifsn-logreg-benchmarks",
+    "installation_id": 185518260,
     "archetype": "benchmark-research",
     "default_branch": "main",
     "language_profiles": [
@@ -65,10 +171,59 @@
         "results/**",
         "docs/research_note.md"
       ]
+    },
+    "daily_digest": {
+      "enabled": true,
+      "reviewer": "hrwatts",
+      "subject": {
+        "include_phrases": [
+          "subsampled Newton",
+          "subsampling Newton",
+          "logistic regression benchmark",
+          "stochastic Newton"
+        ],
+        "required_keywords": [
+          "logistic regression",
+          "Newton",
+          "subsampling"
+        ],
+        "exclude_keywords": [],
+        "preferred_venues": []
+      },
+      "sources": [
+        {
+          "id": "crossref-ifsn-logreg",
+          "type": "crossref",
+          "query": "subsampled Newton logistic regression benchmark",
+          "work_types": [
+            "journal-article"
+          ],
+          "required": true
+        },
+        {
+          "id": "arxiv-ifsn-logreg",
+          "type": "arxiv",
+          "query": "all:\"logistic regression\" AND (all:\"subsampled Newton\" OR all:\"stochastic Newton\")",
+          "required": false
+        }
+      ],
+      "selection": {
+        "maximum_age_days": 7,
+        "maximum_items": 10,
+        "minimum_score": 8
+      },
+      "publication": {
+        "target_directory": "research-updates",
+        "merge_method": "squash",
+        "auto_merge_after_approval": true,
+        "publish_no_change": true,
+        "manifest_format": "compact-v2"
+      }
     }
   },
   {
     "name": "hrwatts/or-algos",
+    "installation_id": 185518260,
     "archetype": "algorithm-port",
     "default_branch": "main",
     "language_profiles": [
@@ -80,10 +235,60 @@
       "docs/testing.md",
       ".github/workflows/ci.yml",
       ".github/repository-steward.json"
-    ]
+    ],
+    "daily_digest": {
+      "enabled": true,
+      "reviewer": "hrwatts",
+      "subject": {
+        "include_phrases": [
+          "operations research algorithm",
+          "optimization algorithm",
+          "combinatorial optimization",
+          "linear programming"
+        ],
+        "required_keywords": [
+          "optimization",
+          "algorithm"
+        ],
+        "exclude_keywords": [
+          "cryptocurrency"
+        ],
+        "preferred_venues": []
+      },
+      "sources": [
+        {
+          "id": "crossref-or-algos",
+          "type": "crossref",
+          "query": "operations research optimization algorithms",
+          "work_types": [
+            "journal-article"
+          ],
+          "required": true
+        },
+        {
+          "id": "arxiv-or-algos",
+          "type": "arxiv",
+          "query": "all:\"operations research\" AND all:\"optimization algorithm\"",
+          "required": false
+        }
+      ],
+      "selection": {
+        "maximum_age_days": 7,
+        "maximum_items": 10,
+        "minimum_score": 8
+      },
+      "publication": {
+        "target_directory": "research-updates",
+        "merge_method": "squash",
+        "auto_merge_after_approval": true,
+        "publish_no_change": true,
+        "manifest_format": "compact-v2"
+      }
+    }
   },
   {
     "name": "hrwatts/digital-harmony-studies",
+    "installation_id": 185518260,
     "archetype": "creative-site",
     "default_branch": "main",
     "language_profiles": [
@@ -102,6 +307,56 @@
         "docs/source-boundaries.md",
         "docs/sketch-catalog.md"
       ]
+    },
+    "daily_digest": {
+      "enabled": true,
+      "reviewer": "hrwatts",
+      "subject": {
+        "include_phrases": [
+          "computational music theory",
+          "harmonic motion",
+          "musical harmony",
+          "music visualization"
+        ],
+        "required_keywords": [
+          "music",
+          "harmony"
+        ],
+        "exclude_keywords": [
+          "health care",
+          "workplace"
+        ],
+        "preferred_venues": []
+      },
+      "sources": [
+        {
+          "id": "crossref-digital-harmony",
+          "type": "crossref",
+          "query": "computational music theory harmonic motion music visualization",
+          "work_types": [
+            "journal-article"
+          ],
+          "required": true
+        },
+        {
+          "id": "arxiv-digital-harmony",
+          "type": "arxiv",
+          "query": "all:\"computational music\" OR all:\"music visualization\" OR all:\"musical harmony\"",
+          "required": false
+        }
+      ],
+      "selection": {
+        "maximum_age_days": 7,
+        "maximum_items": 10,
+        "minimum_score": 8
+      },
+      "publication": {
+        "target_directory": "research-updates",
+        "merge_method": "squash",
+        "auto_merge_after_approval": true,
+        "publish_no_change": true,
+        "manifest_format": "compact-v2"
+      }
     }
   }
 ]

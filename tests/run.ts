@@ -1,5 +1,8 @@
 import "./unit/audit-store.test.js";
+import "./unit/cloud.test.js";
+import "./unit/digest-pipeline.test.js";
 import "./unit/drift-detectors.test.js";
+import "./unit/github-publication.test.js";
 import "./unit/notification-service.test.js";
 import "./unit/policy-engine.test.js";
 import "./unit/pilot-metrics.test.js";

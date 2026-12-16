@@ -11,9 +11,19 @@
 
 ### Accidental source mutation
 
-Source mutation defaults off, the doctor rejects an enabled mutation flag, and
-repair planning remains ineligible. Dashboard writes are isolated to a configured
-steward issue.
+Maintenance source mutation defaults off, the doctor rejects an enabled mutation
+flag, and repair planning remains ineligible. Digest publication has an
+independent `observe|draft|active` gate, restricts every changed path to the
+configured digest directory, and fails closed on protected paths or branch-rule
+preflight failures. Dashboard writes remain isolated to a configured steward
+issue.
+
+### Untrusted source metadata and SSRF
+
+Feed URLs require HTTPS, credentials are rejected, DNS results and redirects are
+checked against private, loopback, and link-local ranges, response sizes and
+timeouts are bounded, and XML document types/entities are rejected. Generated
+Markdown escapes source-controlled text and never contains generated summaries.
 
 ### Incomplete evidence interpreted as success
 
@@ -53,7 +63,7 @@ attestation, vulnerability scanning, and verification policy remain release gate
 
 ## Deferred mutation controls
 
-Before source-repository repair can be enabled, implement isolated read-only
+Before maintenance repair can be enabled, implement isolated read-only
 validation, SHA-bound approval, stale-approval invalidation, protected-change hard
 stops, branch protection checks, and post-merge verification. The observation
 pilot must also be explicitly evaluated and approved.

@@ -5,9 +5,10 @@ of GitHub repositories. It discovers maintenance drift, resolves layered
 policy, records reproducible evidence, and maintains a durable finding ledger
 without creating source-repository activity for its own sake.
 
-The current release is an **inspection-only production foundation**. It can run
-continuously as a daemon, but source branches, commits, pull requests, reviews,
-and merges remain disabled until the pilot gate is explicitly approved.
+The maintenance-repair path remains inspection-only. A separate, explicitly
+gated daily-digest path can deterministically collect configured research
+sources, render source-backed Markdown, and progress through observe, draft, and
+human-approved GitHub auto-merge modes.
 
 ## Guarantees
 
@@ -25,6 +26,12 @@ and merges remain disabled until the pilot gate is explicitly approved.
 See [the risk model](docs/risk-model.md) and [architecture](docs/architecture.md).
 
 ## Quick start
+
+For daily research, see the [Actions runbook](docs/daily-digests.md),
+[dashboard](https://github.com/hrwatts/repository-steward/issues/1) and
+[pending reviews](https://github.com/pulls?q=is%3Apr+is%3Aopen+review-requested%3Ahrwatts+label%3Arepository-steward).
+The cloud scheduler collects each day, including zero-result searches, and
+advances one review per repository at a time.
 
 ### Local Node.js
 
@@ -73,6 +80,8 @@ and the [manifest template](deploy/github-app-manifest.example.json).
 | `npm run steward -- scan` | Run one inspection |
 | `npm run steward -- sync` | Synchronize the oldest pending run to the dashboard |
 | `npm run steward -- pilot-report` | Summarize reviewed precision, safety, lifecycle, risk, and effort evidence |
+| `npm run steward -- digest --observe` | Collect, select, render, and record a digest without repository writes |
+| `npm run steward -- digest --publish` | Publish in the configured `draft` or `active` digest mode |
 | `npm run start:daemon` | Run the durable scheduled inspection process |
 | `npm run start:probot` | Run the GitHub App webhook receiver |
 | `npm run check` | Type-check and run the test suite |
@@ -90,6 +99,11 @@ Prefer GitHub App installation credentials in deployed environments. A token is
 acceptable for local reads and steward-dashboard writes, but invalid credentials
 fail closed unless anonymous fallback is explicitly enabled.
 
+Daily digest configuration is opt-in per inventory entry. See the
+[digest example](examples/digest/repositories.json) and the
+[daily digest operator guide](docs/daily-digests.md). The default digest mode is
+`observe`, which cannot create GitHub branches, commits, or pull requests.
+
 ## Evidence
 
 Each run writes:
@@ -105,7 +119,7 @@ development and one-shot scans.
 
 ## Safety boundary
 
-Repair planning remains advisory. The reusable validation workflows are not yet
-authorized as source-mutation gates, and the system does not create maintenance
-PRs. See [the threat model](docs/threat-model.md) and
+Repair planning remains advisory. Digest publication is a distinct Markdown-only
+capability and does not authorize maintenance repair. See [the threat
+model](docs/threat-model.md) and
 [production runbook](docs/operators/production-runbook.md).

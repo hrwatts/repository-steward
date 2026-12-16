@@ -65,10 +65,9 @@ export async function runInspection(): Promise<InspectionRun> {
     ...(env.githubToken ? { token: env.githubToken } : {}),
     ...(env.githubAppId ? { appId: env.githubAppId } : {}),
     ...(env.githubPrivateKey ? { privateKey: env.githubPrivateKey } : {}),
-    ...(env.githubInstallationId ? { installationId: env.githubInstallationId } : {}),
     allowAnonymousReadFallback: env.allowAnonymousReadFallback,
   };
-  const client = new OctokitGithubClient(clientOptions);
+  const clients = new Map<string, OctokitGithubClient>();
   const store = createAuditStore(env.databaseUrl);
   await store.initialize();
   try {
@@ -87,6 +86,16 @@ export async function runInspection(): Promise<InspectionRun> {
     const detectorsExpected = detectorCatalog.map((detector) => detector.detectorId);
 
     try {
+      const installationId = repository.installation_id?.toString() ?? env.githubInstallationId;
+      const clientKey = installationId ?? "token-or-anonymous";
+      let client = clients.get(clientKey);
+      if (!client) {
+        client = new OctokitGithubClient({
+          ...clientOptions,
+          ...(installationId ? { installationId } : {}),
+        });
+        clients.set(clientKey, client);
+      }
       const snapshot = await inspectRepositorySnapshot(
         client,
         repository,

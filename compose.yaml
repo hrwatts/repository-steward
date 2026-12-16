@@ -32,6 +32,14 @@ services:
       REPOSITORY_STEWARD_ALLOW_ANONYMOUS_READ_FALLBACK: ${REPOSITORY_STEWARD_ALLOW_ANONYMOUS_READ_FALLBACK:-true}
       REPOSITORY_STEWARD_MUTATIONS_ENABLED: "false"
       REPOSITORY_STEWARD_SCAN_INTERVAL_MINUTES: ${REPOSITORY_STEWARD_SCAN_INTERVAL_MINUTES:-720}
+      REPOSITORY_STEWARD_DIGEST_MODE: ${REPOSITORY_STEWARD_DIGEST_MODE:-observe}
+      REPOSITORY_STEWARD_DIGEST_TIME: ${REPOSITORY_STEWARD_DIGEST_TIME:-06:30}
+      REPOSITORY_STEWARD_DIGEST_TIMEZONE: ${REPOSITORY_STEWARD_DIGEST_TIMEZONE:-America/Chicago}
+      REPOSITORY_STEWARD_DIGEST_EVIDENCE_ROOT: /app/artifacts/digests
+      REPOSITORY_STEWARD_SOURCE_CONTACT_EMAIL: ${REPOSITORY_STEWARD_SOURCE_CONTACT_EMAIL:-}
+      NCBI_API_KEY: ${NCBI_API_KEY:-}
+      REPOSITORY_STEWARD_SOURCE_TIMEOUT_MS: ${REPOSITORY_STEWARD_SOURCE_TIMEOUT_MS:-30000}
+      REPOSITORY_STEWARD_SOURCE_MAX_BYTES: ${REPOSITORY_STEWARD_SOURCE_MAX_BYTES:-5242880}
       HEALTH_PORT: "3001"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3001/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
@@ -49,10 +57,14 @@ services:
     build:
       context: .
       dockerfile: deploy/app/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_PRIVATE_KEY: ${GITHUB_PRIVATE_KEY:-}
       GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      DATABASE_URL: postgresql://repository_steward:${POSTGRES_PASSWORD:-repository_steward_local}@postgres:5432/repository_steward
       PORT: "3000"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]

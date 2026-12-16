@@ -1,0 +1,69 @@
+name: Run research job
+on:
+  workflow_call:
+    inputs:
+      operation:
+        required: true
+        type: string
+      repository:
+        type: string
+      date:
+        type: string
+    secrets:
+      app_key:
+        required: true
+      state_ssh:
+        required: true
+      state_key:
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  run:
+    if: github.ref == 'refs/heads/main' && github.repository == 'hrwatts/repository-steward'
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: hrwatts/repository-steward-state
+          path: .data/state
+          ref: main
+          ssh-key: ${{ secrets.state_ssh }}
+      - name: Collect or reconcile research
+        env:
+          OPERATION: ${{ inputs.operation }}
+          RETRY_REPO: ${{ inputs.repository }}
+          RETRY_DATE: ${{ inputs.date }}
+          GITHUB_APP_ID: "5906344"
+          GITHUB_INSTALLATION_ID: "185518260"
+          GITHUB_PRIVATE_KEY: ${{ secrets.app_key }}
+          STEWARD_STATE_KEY: ${{ secrets.state_key }}
+          STEWARD_DASHBOARD_TOKEN: ${{ github.token }}
+          DASHBOARD_ISSUE_NUMBER: ${{ vars.REPOSITORY_STEWARD_DASHBOARD_ISSUE_NUMBER }}
+          STEWARD_STAGE: ${{ vars.STEWARD_STAGE || 'observe' }}
+          REPOSITORY_STEWARD_MUTATIONS_ENABLED: "false"
+        run: ./node_modules/.bin/tsx apps/digest-runner/src/cloud.ts "$OPERATION"
+      - name: Report infrastructure failures
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ vars.REPOSITORY_STEWARD_DASHBOARD_ISSUE_NUMBER }}
+        run: |
+          if test -f .data/reported; then exit 0; fi
+          since=$(date -u -d '24 hours ago' +%FT%TZ)
+          count=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments?since=$since&per_page=100" --jq '[.[] | select(.user.login=="github-actions[bot]" and (.body|contains("<!-- steward:infrastructure -->")))]|length')
+          if [[ "$count" == 0 ]]; then
+            gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "@hrwatts Steward research could not complete. [Inspect the run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). <!-- steward:infrastructure -->"
+          fi

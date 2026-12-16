@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <id>https://arxiv.org/abs/2611.12345v1</id>
+    <updated>2026-11-23T12:00:00Z</updated>
+    <published>2026-11-23T12:00:00Z</published>
+    <title>Deterministic sparse regression benchmarks</title>
+    <summary>Benchmarking lasso estimators reproducibly.</summary>
+    <author><name>Lin Scientist</name></author>
+  </entry>
+</feed>

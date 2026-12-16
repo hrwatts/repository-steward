@@ -8,10 +8,12 @@
   "redirect_url": "https://steward.example.com/github/setup",
   "public": false,
   "default_permissions": {
-    "contents": "read",
+    "administration": "read",
+    "checks": "write",
+    "contents": "write",
     "issues": "write",
     "metadata": "read",
-    "pull_requests": "read"
+    "pull_requests": "write"
   },
   "default_events": [
     "check_suite",

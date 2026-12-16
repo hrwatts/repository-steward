@@ -73,8 +73,80 @@ export const repositoryArchetypeSchema = z.enum([
 ]);
 export type RepositoryArchetype = z.infer<typeof repositoryArchetypeSchema>;
 
+const sourceBaseSchema = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9._-]*$/),
+  required: z.boolean().default(true),
+});
+
+export const sourceDefinitionSchema = z.discriminatedUnion("type", [
+  sourceBaseSchema.extend({
+    type: z.literal("feed"),
+    url: z.string().url(),
+  }),
+  sourceBaseSchema.extend({
+    type: z.literal("crossref"),
+    query: z.string().min(1),
+    work_types: z.array(z.string().min(1)).default([]),
+  }),
+  sourceBaseSchema.extend({
+    type: z.literal("pubmed"),
+    query: z.string().min(1),
+  }),
+  sourceBaseSchema.extend({
+    type: z.literal("arxiv"),
+    query: z.string().min(1),
+  }),
+  sourceBaseSchema.extend({
+    type: z.literal("github_releases"),
+    repositories: z.array(z.string().regex(/^[^/]+\/[^/]+$/)).min(1),
+  }),
+]);
+export type SourceDefinition = z.infer<typeof sourceDefinitionSchema>;
+
+export const dailyDigestConfigSchema = z.object({
+  enabled: z.boolean(),
+  reviewer: z.string().min(1),
+  subject: z.object({
+    include_phrases: z.array(z.string().min(1)).min(1),
+    required_keywords: z.array(z.string().min(1)).default([]),
+    exclude_keywords: z.array(z.string().min(1)).default([]),
+    preferred_venues: z.array(z.string().min(1)).default([]),
+  }),
+  sources: z.array(sourceDefinitionSchema).min(1),
+  selection: z.object({
+    maximum_age_days: z.number().int().nonnegative().default(7),
+    maximum_items: z.number().int().positive().max(100).default(10),
+    minimum_score: z.number().int().nonnegative().default(8),
+  }),
+  publication: z.object({
+    target_directory: z.string().regex(/^[A-Za-z0-9._/-]+$/).default("research-updates"),
+    merge_method: z.enum(["merge", "squash", "rebase"]).default("squash"),
+    auto_merge_after_approval: z.boolean().default(true),
+    publish_no_change: z.boolean().default(false),
+    manifest_format: z.literal("compact-v2").default("compact-v2"),
+  }),
+}).superRefine((value, context) => {
+  const directory = value.publication.target_directory;
+  if (directory.startsWith("/") || directory.includes("..") || directory.endsWith("/")) {
+    context.addIssue({
+      code: "custom",
+      path: ["publication", "target_directory"],
+      message: "target_directory must be a normalized repository-relative path",
+    });
+  }
+  const ids = new Set<string>();
+  for (const [index, source] of value.sources.entries()) {
+    if (ids.has(source.id)) {
+      context.addIssue({ code: "custom", path: ["sources", index, "id"], message: "source IDs must be unique" });
+    }
+    ids.add(source.id);
+  }
+});
+export type DailyDigestConfig = z.infer<typeof dailyDigestConfigSchema>;
+
 export const repositoryInventorySchema = z.object({
   name: z.string().regex(/^[^/]+\/[^/]+$/),
+  installation_id: z.number().int().positive().optional(),
   archetype: repositoryArchetypeSchema,
   default_branch: z.string().min(1),
   language_profiles: z.array(z.string()).min(1),
@@ -85,8 +157,107 @@ export const repositoryInventorySchema = z.object({
     })
     .partial()
     .optional(),
+  daily_digest: dailyDigestConfigSchema.optional(),
 });
 export type RepositoryInventory = z.infer<typeof repositoryInventorySchema>;
+
+export const rawSourceSnapshotSchema = z.object({
+  schema_version: z.literal(1),
+  source_id: z.string().min(1),
+  source_type: z.enum(["feed", "crossref", "pubmed", "arxiv", "github_releases"]),
+  canonical_request: z.string().min(1),
+  retrieved_at: z.string().datetime(),
+  response_sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  response_body: z.string(),
+  next_cursor: z.string().nullable(),
+});
+export type RawSourceSnapshot = z.infer<typeof rawSourceSnapshotSchema>;
+
+export const normalizedContentItemSchema = z.object({
+  stable_id: z.string().min(1),
+  source_id: z.string().min(1),
+  source_type: rawSourceSnapshotSchema.shape.source_type,
+  title: z.string().min(1),
+  authors: z.array(z.string()),
+  published_at: z.string().datetime(),
+  venue: z.string().nullable(),
+  url: z.string().url(),
+  identifiers: z.object({
+    doi: z.string().nullable(),
+    pmid: z.string().nullable(),
+    arxiv: z.string().nullable(),
+  }),
+  abstract: z.string().nullable(),
+  snapshot_sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  metadata_sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+});
+export type NormalizedContentItem = z.infer<typeof normalizedContentItemSchema>;
+
+export const selectionDecisionSchema = z.object({
+  item: normalizedContentItemSchema,
+  accepted: z.boolean(),
+  score: z.number().int(),
+  matched_terms: z.array(z.string()),
+  reasons: z.array(z.string()),
+  rejection_reason: z.string().nullable(),
+  relationship: z.object({
+    type: z.literal("correction"),
+    stable_id: z.string().min(1),
+    prior_metadata_sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  }).nullable().default(null),
+});
+export type SelectionDecision = z.infer<typeof selectionDecisionSchema>;
+
+export const digestPublicationPlanSchema = z.object({
+  schema_version: z.literal(1),
+  repository: z.string().regex(/^[^/]+\/[^/]+$/),
+  logical_date: z.string().date(),
+  base_sha: z.string().min(1),
+  configuration_sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  source_snapshot_sha256: z.array(z.string().regex(/^sha256:[a-f0-9]{64}$/)),
+  decisions: z.array(selectionDecisionSchema),
+  files: z.record(z.string(), z.string()),
+  plan_sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+});
+export type DigestPublicationPlan = z.infer<typeof digestPublicationPlanSchema>;
+
+export const publicationStateSchema = z.enum([
+  "queued",
+  "declined",
+  "collected",
+  "planned",
+  "validated",
+  "published",
+  "awaiting_review",
+  "auto_merge_enabled",
+  "merged",
+  "no_change",
+  "failed",
+  "superseded",
+]);
+export type PublicationState = z.infer<typeof publicationStateSchema>;
+
+export const publicationRecordSchema = z.object({
+  publication_key: z.string().min(1),
+  repository: z.string().regex(/^[^/]+\/[^/]+$/),
+  logical_date: z.string().date(),
+  configuration_sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  plan_sha256: z.string().regex(/^sha256:[a-f0-9]{64}$/).nullable(),
+  state: publicationStateSchema,
+  requested_at: z.string().datetime().optional(),
+  optional_failures: z.array(z.string()).optional(),
+  collected_at: z.string().datetime().optional(),
+  branch: z.string().nullable(),
+  head_sha: z.string().nullable(),
+  pull_request_number: z.number().int().positive().nullable(),
+  pull_request_url: z.string().url().nullable(),
+  reviewer: z.string().min(1),
+  item_count: z.number().int().nonnegative(),
+  error: z.string().nullable(),
+  created_at: z.string().datetime(),
+  updated_at: z.string().datetime(),
+});
+export type PublicationRecord = z.infer<typeof publicationRecordSchema>;
 
 export const inspectionBudgetSchema = z.object({
   maximum_review_requests_per_day: z.number().int().nonnegative(),
